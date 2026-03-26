@@ -1,0 +1,22 @@
+{
+  "devDependencies": {
+    "supabase": "^2.77.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.98.0",
+    "dotenv": "^17.3.1"
+  },
+  "name": "als-study-companion",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"No JS tests defined; use Flutter tests in packages\"",
+    "supabase:migrate": "echo 'Run Supabase CLI migrations (local supabase CLI required)'",
+    "start": "node index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

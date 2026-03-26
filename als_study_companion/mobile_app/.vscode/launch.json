@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ALS Study Companion",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--dart-define=SUPABASE_URL=https://nxymazqupvhaulqifnnj.supabase.co",
+        "--dart-define=SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54eW1henF1cHZoYXVscWlmbm5qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQxMjg5ODYsImV4cCI6MjA4OTcwNDk4Nn0.Pn8O1XPOpFuBRdPptAJMSoQjmkflJnHRpUf3UU5I9Ps"
+      ]
+    }
+  ]
+}
