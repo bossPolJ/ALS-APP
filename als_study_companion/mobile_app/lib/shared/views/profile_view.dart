@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_core/shared_core.dart';
 import 'package:file_picker/file_picker.dart';
 import '../viewmodels/auth_viewmodel.dart';
+import 'role_selection_view.dart';
 
 class ProfileView extends StatefulWidget {
   const ProfileView({super.key});
@@ -305,7 +306,7 @@ final success = await authVm.setupBiometric(
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () => _showLogoutDialog(context, authVm),
+                onPressed: () => _showLogoutDialog(authVm),
                 icon: const Icon(Icons.logout, color: Colors.red),
                 label: const Text('Logout', style: TextStyle(color: Colors.red)),
                 style: OutlinedButton.styleFrom(
@@ -390,23 +391,26 @@ final success = await authVm.setupBiometric(
     );
   }
 
-  void _showLogoutDialog(BuildContext context, AuthViewModel authVm) {
+  void _showLogoutDialog(AuthViewModel authVm) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Logout'),
         content: const Text('Are you sure you want to logout?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(context); // Close dialog
+              Navigator.pop(dialogContext); // Close dialog
               await authVm.signOut();
-              if (context.mounted) {
-                Navigator.of(context).popUntil((route) => route.isFirst);
+              if (mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const RoleSelectionView()),
+                  (route) => false,
+                );
               }
             },
             child: const Text('Logout', style: TextStyle(color: Colors.red)),

@@ -3,7 +3,7 @@ class DbConstants {
   DbConstants._();
 
   static const String databaseName = 'als_study_companion.db';
-  static const int databaseVersion = 7;
+  static const int databaseVersion = 8;
 
   // Table names
   static const String tableUsers = 'users';

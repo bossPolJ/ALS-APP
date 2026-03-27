@@ -330,6 +330,22 @@ class DatabaseHelper {
         rethrow;
       }
     }
+    if (oldVersion < 8) {
+      try {
+        await db.execute('ALTER TABLE ${DbConstants.tableAnnouncements} RENAME COLUMN authorId TO author_id');
+        await db.execute('ALTER TABLE ${DbConstants.tableAnnouncements} RENAME COLUMN targetRole TO target_role');
+        await db.execute('ALTER TABLE ${DbConstants.tableAnnouncements} RENAME COLUMN alsCenterId TO als_center_id');
+        await db.execute('ALTER TABLE ${DbConstants.tableAnnouncements} RENAME COLUMN isActive TO is_active');
+        await db.execute('ALTER TABLE ${DbConstants.tableAnnouncements} RENAME COLUMN createdAt TO created_at');
+        await db.execute('ALTER TABLE ${DbConstants.tableAnnouncements} RENAME COLUMN updatedAt TO updated_at');
+      } catch (e) {
+        debugPrint('Migration v8 (announcements snake_case) failed: $e');
+      }
+      try {
+        // Also fix any progress table discrepancies if they exist from older migrations
+        await db.execute('ALTER TABLE ${DbConstants.tableProgress} ADD COLUMN sync_status TEXT DEFAULT \'synced\'');
+      } catch (_) {}
+    }
   }
 
   // Generic CRUD operations

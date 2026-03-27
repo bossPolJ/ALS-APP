@@ -9,8 +9,8 @@ class AnnouncementRepository {
   Future<List<AnnouncementModel>> getAnnouncements() async {
     final maps = await _db.queryWhere(
       DbConstants.tableAnnouncements,
-      where: 'isActive = 1',
-      orderBy: 'createdAt DESC',
+      where: 'is_active = 1',
+      orderBy: 'created_at DESC',
     );
     return maps.map((m) => AnnouncementModel.fromMap(m)).toList();
   }
@@ -20,16 +20,16 @@ class AnnouncementRepository {
   ) async {
     final maps = await _db.queryWhere(
       DbConstants.tableAnnouncements,
-      where: 'authorId = ?',
+      where: 'author_id = ?',
       whereArgs: [authorId],
-      orderBy: 'createdAt DESC',
+      orderBy: 'created_at DESC',
     );
     return maps.map((m) => AnnouncementModel.fromMap(m)).toList();
   }
 
   Future<void> createAnnouncement(AnnouncementModel announcement) async {
     final map = announcement.toMap();
-    map['syncStatus'] = 'pendingUpload';
+    map['sync_status'] = 'pendingUpload';
     await _db.insert(DbConstants.tableAnnouncements, map);
   }
 

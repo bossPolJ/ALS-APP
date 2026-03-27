@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../shared/viewmodels/auth_viewmodel.dart';
+import '../../shared/views/role_selection_view.dart';
 import '../../shared/views/profile_view.dart';
 import '../viewmodels/lesson_viewmodel.dart';
 import '../viewmodels/download_viewmodel.dart';
@@ -9,6 +10,9 @@ import 'student_lesson_detail_view.dart';
 import 'student_lessons_view.dart';
 import 'student_progress_view.dart';
 import 'student_downloads_view.dart';
+import '../../teacher/viewmodels/announcement_viewmodel.dart';
+import '../../core/database/database_helper.dart';
+import 'package:shared_core/shared_core.dart';
 
 /// Main dashboard for student users.
 class StudentDashboardView extends StatefulWidget {
@@ -64,14 +68,41 @@ class _StudentDashboardViewState extends State<StudentDashboardView> {
   }
 }
 
-class _StudentHomeTab extends StatelessWidget {
+class _StudentHomeTab extends StatefulWidget {
   const _StudentHomeTab();
 
-  void _handleLogout(BuildContext context) async {
+  @override
+  State<_StudentHomeTab> createState() => _StudentHomeTabState();
+}
+
+class _StudentHomeTabState extends State<_StudentHomeTab> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AnnouncementViewModel>().loadAnnouncements();
+    });
+  }
+
+  Future<String> _getTeacherName(String authorId) async {
+    final db = DatabaseHelper.instance;
+    final res = await db.queryWhere(DbConstants.tableTeachers, where: 'id = ?', whereArgs: [authorId]);
+    if (res.isNotEmpty) return res.first['full_name'] as String;
+    
+    final resUser = await db.queryWhere(DbConstants.tableUsers, where: 'id = ?', whereArgs: [authorId]);
+    if (resUser.isNotEmpty) return resUser.first['full_name'] as String;
+    
+    return 'Unknown';
+  }
+
+  void _handleLogout() async {
     final authVm = context.read<AuthViewModel>();
     await authVm.signOut();
-    if (context.mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
+    if (mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const RoleSelectionView()),
+        (route) => false,
+      );
     }
   }
 
@@ -81,6 +112,12 @@ class _StudentHomeTab extends StatelessWidget {
     final lessonVm = context.watch<LessonViewModel>();
     final downloadVm = context.watch<DownloadViewModel>();
     final authVm = context.watch<AuthViewModel>();
+    final announceVm = context.watch<AnnouncementViewModel>();
+    
+    final myAnnouncements = announceVm.announcements.where((a) {
+      if (a.alsCenterId != null && a.alsCenterId != authVm.currentUser?.alsCenterId) return false;
+      return a.targetRole == 'all' || a.targetRole == 'student';
+    }).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -154,7 +191,7 @@ class _StudentHomeTab extends StatelessWidget {
                       TextButton(
                         onPressed: () {
                           Navigator.pop(context);
-                          _handleLogout(context);
+                          _handleLogout();
                         },
                         child: const Text('Logout',
                             style: TextStyle(color: Colors.red)),
@@ -190,7 +227,12 @@ class _StudentHomeTab extends StatelessWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => syncVm.syncAll(),
+        onRefresh: () async {
+          await syncVm.syncAll();
+          if (mounted) {
+            await context.read<AnnouncementViewModel>().loadAnnouncements();
+          }
+        },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
@@ -311,17 +353,69 @@ class _StudentHomeTab extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Center(
-                    child: Text(
-                      'No announcements',
-                      style: TextStyle(color: Colors.grey[500]),
+              if (announceVm.isLoading && myAnnouncements.isEmpty)
+                const Center(child: CircularProgressIndicator())
+              else if (myAnnouncements.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Center(
+                      child: Text(
+                        'No announcements for you right now',
+                        style: TextStyle(color: Colors.grey[500]),
+                      ),
                     ),
                   ),
+                )
+              else
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: myAnnouncements.length,
+                  itemBuilder: (context, index) {
+                    final announcement = myAnnouncements[index];
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                          child: Icon(
+                            announcement.targetRole == 'all' ? Icons.campaign : Icons.school,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                        title: Text(announcement.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FutureBuilder<String>(
+                              future: _getTeacherName(announcement.authorId),
+                              builder: (context, snapshot) {
+                                final name = snapshot.data ?? '...';
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Text(
+                                    'By: $name',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            Text(
+                              announcement.content,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              ),
             ],
           ),
         ),

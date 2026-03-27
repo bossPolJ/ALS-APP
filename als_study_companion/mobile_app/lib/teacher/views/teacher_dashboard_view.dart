@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../shared/viewmodels/auth_viewmodel.dart';
+import '../../shared/views/role_selection_view.dart';
 import '../../shared/viewmodels/sync_viewmodel.dart';
 import '../../shared/views/profile_view.dart';
 import '../viewmodels/teacher_lesson_viewmodel.dart';
@@ -96,7 +97,10 @@ class _TeacherHomeTabState extends State<_TeacherHomeTab> {
     final authVm = context.read<AuthViewModel>();
     await authVm.signOut();
     if (mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const RoleSelectionView()),
+        (route) => false,
+      );
     }
   }
 
