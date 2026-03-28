@@ -17,6 +17,7 @@ class _TeacherAnnouncementCreateViewState extends State<TeacherAnnouncementCreat
   final _titleController = TextEditingController();
   final _contentController = TextEditingController();
   String _targetRole = 'all';
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -27,30 +28,69 @@ class _TeacherAnnouncementCreateViewState extends State<TeacherAnnouncementCreat
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_isSubmitting) return;
 
     final authVm = context.read<AuthViewModel>();
     final announceVm = context.read<AnnouncementViewModel>();
 
-    if (authVm.currentUser == null) return;
-
-    final announcement = AnnouncementModel(
-      id: const Uuid().v4(),
-      authorId: authVm.currentUser!.id,
-      title: _titleController.text.trim(),
-      content: _contentController.text.trim(),
-      targetRole: _targetRole,
-      alsCenterId: authVm.currentUser!.alsCenterId,
-      isActive: true,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    );
-
-    final success = await announceVm.createAnnouncement(announcement);
-    if (success && mounted) {
-      Navigator.of(context).pop();
+    if (authVm.currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Announcement posted successfully')),
+        const SnackBar(
+          content: Text('Error: User session not found. Please log in again.'),
+          backgroundColor: Colors.red,
+        ),
       );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      final announcement = AnnouncementModel(
+        id: const Uuid().v4(),
+        authorId: authVm.currentUser!.id,
+        title: _titleController.text.trim(),
+        content: _contentController.text.trim(),
+        targetRole: _targetRole,
+        alsCenterId: authVm.currentUser!.alsCenterId,
+        isActive: true,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      final success = await announceVm.createAnnouncement(announcement);
+
+      if (!mounted) return;
+
+      if (success) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Announcement posted successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              announceVm.errorMessage ?? 'Failed to post announcement. Please try again.',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Unexpected error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -103,8 +143,17 @@ class _TeacherAnnouncementCreateViewState extends State<TeacherAnnouncementCreat
             SizedBox(
               height: 50,
               child: FilledButton(
-                onPressed: _submit,
-                child: const Text('Post Announcement'),
+                onPressed: _isSubmitting ? null : _submit,
+                child: _isSubmitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Post Announcement'),
               ),
             ),
           ],

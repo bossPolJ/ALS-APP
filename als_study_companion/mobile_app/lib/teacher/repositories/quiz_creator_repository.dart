@@ -75,7 +75,7 @@ class QuizCreatorRepository {
       final res = await Supabase.instance.client
           .from('quizzes')
           .select()
-          .in_('lesson_id', lessonIds);
+          .inFilter('lesson_id', lessonIds);
       final items = List<Map<String, dynamic>>.from(res as List);
       final quizzes = items.map((m) => QuizModel.fromMap(m)).toList();
       for (final quiz in quizzes) {
